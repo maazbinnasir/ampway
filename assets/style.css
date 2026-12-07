@@ -114,7 +114,7 @@ button { font: inherit; color: inherit; }
   position: fixed; z-index: 10; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   transform: translateX(-50%);
   width: min(720px, calc(100vw - 36px));
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "steps actions" "caption actions"; gap: 10px 18px; align-items: center;
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "steps actions" "pay actions" "caption actions"; gap: 10px 18px; align-items: center;
   padding: 16px 16px 16px 20px; border-radius: 22px;
   background: var(--glass); border: 1px solid var(--line);
  
@@ -131,6 +131,12 @@ button { font: inherit; color: inherit; }
 .steps .n { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; }
 .steps .t { font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
 .caption { grid-area: caption; margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); min-height: 2.9em; }
+.pay { grid-area: pay; display: flex; flex-wrap: wrap; gap: 6px; }
+.pay[hidden] { display: none; }
+.pay button { font: 500 11.5px/1 var(--mono); letter-spacing: .02em; color: var(--ink); background: transparent; border: 1px solid rgba(18,18,18,.22); border-radius: 999px; padding: 8px 12px; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease); }
+.pay button[aria-pressed="true"] { background: var(--ink); color: var(--paper-hi); border-color: var(--ink); }
+.pay button[data-pay="cash"][aria-pressed="true"] { background: var(--signal); border-color: var(--signal); color: #141416; }
+.pay button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .dock-actions { grid-area: actions; display: flex; gap: 8px; align-items: center; }
 .btn-primary {
   display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 22px; border: 0; border-radius: 16px; cursor: pointer;
@@ -172,7 +178,7 @@ button:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
   opacity: 0; transform: translateY(-10px); transition: opacity .6s var(--ease), transform .6s var(--ease); pointer-events: none;
 }
 .trip.show { opacity: 1; transform: none; }
-.trip-head { display: flex; justify-content: space-between; color: var(--mute); }
+.trip-head { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; color: var(--mute); }
 .route { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 14px 0 16px; }
 .stop { font-weight: 600; font-size: 14px; }
 .track { position: relative; height: 4px; border-radius: 4px; background: var(--line); }
@@ -215,7 +221,7 @@ button:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
   .lede { display: none; }
   .hero.dim { opacity: 0; transform: translateY(-10px); }
   .dock {
-    grid-template-columns: 1fr; grid-template-areas: "steps" "caption" "actions"; gap: 10px;
+    grid-template-columns: 1fr; grid-template-areas: "steps" "pay" "caption" "actions"; gap: 10px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); padding: 14px; border-radius: 20px;
   }
   .steps .t { font-size: 12.5px; }

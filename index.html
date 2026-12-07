@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/schibsted-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/intertight-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/style.css?v=20261122b">
+  <link rel="stylesheet" href="assets/style.css?v=20261208">
   <script type="importmap">
   { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
   </script>
@@ -35,7 +35,7 @@
       <img src="assets/brand/ampway-logo.svg" alt="AmpWay" width="196" height="42">
     </a>
     <div class="topbar-right">
-      <span class="pill"><span class="pulse" aria-hidden="true"></span>Prototype v1</span>
+      <span class="pill"><span class="pulse" aria-hidden="true"></span>Prototype v2</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound on">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5m0-5l-5 5"/></svg>
       </button>
@@ -56,7 +56,7 @@
   </div>
 
   <aside class="trip" id="trip" aria-hidden="true">
-    <div class="trip-head"><span class="mono">ON THE TRAIN<span class="hide-sm"> · CHARGING</span></span><span class="mono" id="tripTime">0 min</span></div>
+    <div class="trip-head"><span class="mono">ON THE TRAIN</span><span class="mono" id="tripTime">0 min</span></div>
     <div class="route">
       <span class="stop">Hamm</span>
       <div class="track"><div class="track-fill" id="trackFill"></div><div class="train" id="train"></div></div>
@@ -77,16 +77,20 @@
       <li data-step="3"><span class="n">03</span><span class="t">Travel</span></li>
       <li data-step="4"><span class="n">04</span><span class="t">Return</span></li>
     </ol>
-    <p class="caption" id="caption" aria-live="polite">Hamm Hbf. Your phone is at 12%. Tap your bank card on the orange pad.</p>
+    <div class="pay" id="pay" role="group" aria-label="How do you pay?">
+      <button type="button" data-pay="bank" aria-pressed="true">Bank card · Girocard · phone</button>
+      <button type="button" data-pay="cash" aria-pressed="false">AmpWay card · paid with cash</button>
+    </div>
+    <p class="caption" id="caption" aria-live="polite">Hamm Hbf. Your phone is at 12%. Choose how you pay, then tap on the orange pad.</p>
     <div class="dock-actions">
       <button class="btn-primary" id="nextBtn" type="button"><span id="nextLabel">Tap your card</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6"/></svg></button>
       <button class="btn-ghost" id="resetBtn" type="button" aria-label="Restart the demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
     </div>
   </nav>
 
-  <footer class="fineprint">Prototype v1 · Concept design · Entrepreneurship &amp; Innovation, FH Südwestfalen</footer>
+  <footer class="fineprint">Prototype v2 · Concept design · Entrepreneurship &amp; Innovation, FH Südwestfalen</footer>
 
   <noscript><p class="noscript">This prototype needs JavaScript to show the 3D station.</p></noscript>
-  <script type="module" src="assets/app.js?v=20261122b"></script>
+  <script type="module" src="assets/app.js?v=20261208"></script>
 </body>
 </html>
