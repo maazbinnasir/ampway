@@ -5,7 +5,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { drawHamm, drawDus } from './sketches.js?v=20261208';
+import { drawHamm, drawMuenster } from './sketches.js?v=20261208c';
+import { STR } from './i18n.js?v=20261208c';
+let lang = 'en';
+const T = () => STR[lang];
 
 /* ================================================================ setup */
 const $ = (s) => document.querySelector(s);
@@ -145,7 +148,7 @@ headerFace.position.set(0, BODY_TOP + 11, 0.18);
 // station name plate (flips at step 3)
 // every texture that changes during the demo is drawn once up front and only swapped later,
 // so nothing is repainted (and re-uploaded to the GPU) in the middle of an animation
-const HAMM = 'HAMM HBF', DUS = 'DÜSSELDORF HBF';
+const HAMM = 'HAMM HBF', DUS = 'MÜNSTER HBF'; // DUS = destination station
 let stationName = HAMM;
 const plateCache = new Map();
 function plateTexFor(name) {
@@ -166,9 +169,9 @@ add(new THREE.Mesh(new THREE.BoxGeometry(40, 6, 0.6), plateMats), plate);
 let screenState = 'idle';
 const SCREEN = { w: 48, h: 27 };
 const screenCache = new Map();
-function screenTexFor(st, nm) {
-  const k = `${st}|${nm}`;
-  if (!screenCache.has(k)) screenCache.set(k, canvasTexture(1280, 720, (g, w, h) => drawScreen(g, w, h, st, nm)));
+function screenTexFor(st, nm, lg = lang) {
+  const k = `${st}|${nm}|${lg}`;
+  if (!screenCache.has(k)) screenCache.set(k, canvasTexture(1280, 720, (g, w, h) => drawScreen(g, w, h, st, nm, lg)));
   return screenCache.get(k);
 }
 const screenTex = screenTexFor('idle', HAMM);
@@ -176,55 +179,61 @@ add(new THREE.Mesh(new RoundedBoxGeometry(52.5, 31.5, 1.8, 3, 1.4), M.bezel)).po
 const screenMesh = add(new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })), station, { cast: false });
 screenMesh.position.set(0, 128, 1.62);
 
-function drawScreen(g, w, h, st, nm) {
-  const u = h / 100;
+function drawScreen(g, w, h, st, nm, lg = 'en') {
+  const t = STR[lg], u = h / 100;
   g.fillStyle = '#FBFAF7'; g.fillRect(0, 0, w, h);
   // status bar
   drawMark(g, 5 * u, 5 * u, 9 * u);
   g.fillStyle = COLOR.ink; g.font = `800 ${6.2 * u}px ${FONT.display}`; g.textBaseline = 'middle'; g.letterSpacing = `${-0.25 * u}px`;
   g.fillText('AmpWay', 15.5 * u, 9.8 * u); g.letterSpacing = '0px';
   g.font = `500 ${3.6 * u}px ${FONT.mono}`; g.fillStyle = COLOR.mute; g.textAlign = 'right';
-  g.fillText(nm, w - 6 * u, 9.6 * u); g.textAlign = 'left';
+  g.fillText(`${nm} · ${lg.toUpperCase()}`, w - 6 * u, 9.6 * u); g.textAlign = 'left';
   g.fillStyle = 'rgba(18,18,18,.08)'; g.fillRect(5 * u, 19 * u, w - 10 * u, 0.35 * u);
   const L = 7 * u;
-  const title = (t, y, size = 15) => { g.fillStyle = COLOR.ink; g.font = `800 ${size * u}px ${FONT.display}`; g.letterSpacing = `${-0.55 * u}px`; g.fillText(t, L, y); g.letterSpacing = '0px'; };
-  const sub = (t, y, col = COLOR.mute) => { g.fillStyle = col; g.font = `500 ${5 * u}px ${FONT.text}`; g.fillText(t, L, y); };
+  const title = (s, y, size = 15) => { g.fillStyle = COLOR.ink; g.font = `800 ${size * u}px ${FONT.display}`; g.letterSpacing = `${-0.55 * u}px`; g.fillText(s, L, y); g.letterSpacing = '0px'; };
+  const sub = (s, y, col = COLOR.mute, size = 5) => { g.fillStyle = col; g.font = `500 ${size * u}px ${FONT.text}`; g.fillText(s, L, y); };
+  const foot = (s, col = COLOR.charge) => {
+    g.fillStyle = col; g.beginPath(); g.arc(L + 1.2 * u, 88 * u, 1.3 * u, 0, Math.PI * 2); g.fill();
+    g.fillStyle = COLOR.ink; g.font = `500 ${3.6 * u}px ${FONT.mono}`; g.fillText(s, L + 4.5 * u, 88.4 * u);
+  };
   if (st === 'idle' || st === 'arrive') {
-    if (st === 'idle') { title('Tap to', 40 * u); title('charge', 56 * u); sub('Card, Girocard, phone or AmpWay card.', 71 * u); }
-    else { title('Return', 40 * u); title('here', 56 * u); sub('Slot it in, then tap your card.', 71 * u); }
-    const cx = w - 30 * u, cy = 50 * u;
-    g.fillStyle = 'rgba(255,77,26,.1)'; g.beginPath(); g.arc(cx, cy, 19 * u, 0, Math.PI * 2); g.fill();
-    contactless(g, cx + 4 * u, cy, 12 * u, COLOR.signal, 2.8 * u);
-    g.fillStyle = COLOR.charge; g.beginPath(); g.arc(L + 1.2 * u, 88 * u, 1.3 * u, 0, Math.PI * 2); g.fill();
-    g.fillStyle = COLOR.ink; g.font = `500 ${3.8 * u}px ${FONT.mono}`; g.fillText(st === 'idle' ? '23 POWER BANKS READY' : '11 SLOTS FREE', L + 4.5 * u, 88.4 * u);
+    const [a, b] = st === 'idle' ? t.sIdle : t.sArrive;
+    const big = Math.max(a.length, b.length) > 9 ? 12.5 : 15;
+    title(a, 40 * u, big); title(b, 56 * u, big); sub(st === 'idle' ? t.sIdleSub : t.sArriveSub, 71 * u, COLOR.mute, 4.4);
+    const cx = w - 26 * u, cy = 47 * u;
+    g.fillStyle = 'rgba(255,77,26,.1)'; g.beginPath(); g.arc(cx, cy, 16 * u, 0, Math.PI * 2); g.fill();
+    contactless(g, cx + 3.5 * u, cy, 10 * u, COLOR.signal, 2.6 * u);
+    foot(st === 'idle' ? t.sReady : t.sFree);
   }
   if (st.startsWith('unlocked')) {
-    sub(st === 'unlocked_cash' ? 'AmpWay card · €20.00 credit' : 'Approved · €20 hold until return', 34 * u, COLOR.charge);
-    g.fillStyle = COLOR.signal; g.font = `800 ${24 * u}px ${FONT.display}`; g.letterSpacing = `${-1 * u}px`; g.fillText('Slot 12', L - 1 * u, 58 * u); g.letterSpacing = '0px';
-    sub('Take your power bank below.', 75 * u, COLOR.ink);
+    sub(t.sApproved, 32 * u, COLOR.charge, 4.6);
+    g.fillStyle = COLOR.signal; g.font = `800 ${24 * u}px ${FONT.display}`; g.letterSpacing = `${-1 * u}px`; g.fillText(t.sSlot, L - 1 * u, 56 * u); g.letterSpacing = '0px';
+    sub(t.sTake, 74 * u, COLOR.ink, 4.8);
     g.strokeStyle = COLOR.signal; g.lineWidth = 2.6 * u; g.lineCap = 'round'; g.lineJoin = 'round';
-    const ax = w - 24 * u; g.beginPath(); g.moveTo(ax, 36 * u); g.lineTo(ax, 70 * u); g.moveTo(ax - 9 * u, 61 * u); g.lineTo(ax, 70 * u); g.lineTo(ax + 9 * u, 61 * u); g.stroke();
+    const ax = w - 22 * u; g.beginPath(); g.moveTo(ax, 34 * u); g.lineTo(ax, 68 * u); g.moveTo(ax - 9 * u, 59 * u); g.lineTo(ax, 68 * u); g.lineTo(ax + 9 * u, 59 * u); g.stroke();
+    foot('100% · 20 W · USB-C + LIGHTNING');
   }
   if (st === 'trip') {
-    title('Have a good', 36 * u, 13); title('trip.', 50 * u, 13);
-    g.fillStyle = COLOR.mute; g.font = `500 ${3.9 * u}px ${FONT.text}`; g.fillText('Return at any AmpWay station: Soest · Hamm · Dortmund · Münster · Düsseldorf', L, 63 * u);
+    title(t.sTrip[0], 36 * u, 13); title(t.sTrip[1], 50 * u, 13);
+    sub(t.sReturnAt, 63 * u, COLOR.mute, 3.6);
     const y = 76 * u, x0 = L + 1.5 * u, x1 = w - 9 * u;
     g.strokeStyle = COLOR.signal; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
     [x0, x1].forEach((x) => { g.fillStyle = '#fff'; g.strokeStyle = COLOR.ink; g.lineWidth = 1.2 * u; g.beginPath(); g.arc(x, y, 2 * u, 0, Math.PI * 2); g.fill(); g.stroke(); });
-    g.font = `500 ${3.4 * u}px ${FONT.mono}`; g.fillStyle = COLOR.ink; g.fillText('HAMM', x0 - 1.5 * u, y + 8 * u); g.textAlign = 'right'; g.fillText('ANY AMPWAY STATION', x1 + 2 * u, y + 8 * u); g.textAlign = 'left';
+    g.font = `500 ${3.4 * u}px ${FONT.mono}`; g.fillStyle = COLOR.ink; g.fillText('HAMM', x0 - 1.5 * u, y + 8 * u); g.textAlign = 'right'; g.fillText(t.sAny, x1 + 2 * u, y + 8 * u); g.textAlign = 'left';
   }
   if (st.startsWith('returned')) {
-    const cx = w - 28 * u, cy = 50 * u;
-    g.fillStyle = COLOR.charge; g.beginPath(); g.arc(cx, cy, 15 * u, 0, Math.PI * 2); g.fill();
+    const cx = w - 22 * u, cy = 46 * u;
+    g.fillStyle = COLOR.charge; g.beginPath(); g.arc(cx, cy, 13 * u, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 3 * u; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(cx - 6.5 * u, cy + 0.5 * u); g.lineTo(cx - 1.5 * u, cy + 5.5 * u); g.lineTo(cx + 7 * u, cy - 5 * u); g.stroke();
-    title('Returned.', 42 * u); sub('1 h 14 min · €4.50', 57 * u, COLOR.ink);
-    sub(st === 'returned_cash' ? 'AmpWay card: €15.50 left' : '€20 hold released', 67 * u); sub('Receipt sent to your card.', 77 * u);
+    g.beginPath(); g.moveTo(cx - 5.5 * u, cy + 0.5 * u); g.lineTo(cx - 1.2 * u, cy + 4.8 * u); g.lineTo(cx + 6 * u, cy - 4.4 * u); g.stroke();
+    title(t.sDone, 40 * u, t.sDone.length > 10 ? 11.5 : 15); sub(t.sDoneLine, 56 * u, COLOR.ink, 5);
+    sub(t.sDoneHold, 67 * u, COLOR.charge, 4.4); sub(t.sDoneRcpt, 77 * u, COLOR.mute, 4.4);
   }
 }
 function setScreen(s) { screenState = s; screenMesh.material.map = screenTexFor(s, stationName); }
+function prewarmScreens(lg) { PREWARM.forEach(([st, nm]) => { const tx = screenTexFor(st, nm, lg); if (renderer.initTexture) renderer.initTexture(tx); }); }
 function setStation(name) { stationName = name; plateMat.map = plateTexFor(name); }
-const PREWARM = [['idle', HAMM], ['unlocked', HAMM], ['unlocked_cash', HAMM], ['trip', HAMM], ['arrive', DUS], ['returned', DUS], ['returned_cash', DUS]];
+const PREWARM = [['idle', HAMM], ['unlocked', HAMM], ['trip', HAMM], ['arrive', DUS], ['returned', DUS]];
 
 // card reader + tap pad
 add(new THREE.Mesh(new RoundedBoxGeometry(15, 15, 2.6, 3, 1.6), M.bezel)).position.set(0, 104, 0.7);
@@ -367,7 +376,7 @@ const ripples = [0, 1, 2].map(() => {
 });
 
 /* ================================================================ sketched station backdrop
-   Two pencil drawings (Hamm Hbf, Düsseldorf Hbf) on camera-facing boards behind the station.
+   Two pencil drawings (Hamm Hbf, Münster Hbf) on camera-facing boards behind the station.
    They always sit opposite the camera, so the station stays in front whatever the angle. */
 const BD = { W: 792, H: 330, D: 420, C: new THREE.Vector3(0, 0, -D / 2) };
 // each name board is centred in its drawing; the boards sit a little to the right so the
@@ -388,7 +397,7 @@ function sketchBoard(draw) {
   return { mesh, tex, c, draw, slide: 0, stretch: 1, alpha: 1, depth: BD.D, w: BD.W, h: BD.H, y: BD.H * 0.43 - 3 };
 }
 const boardHamm = sketchBoard(drawHamm);
-const boardDus = sketchBoard(drawDus);
+const boardDus = sketchBoard(drawMuenster);
 boardDus.alpha = 0; boardDus.slide = -1.2;
 // speed lines for the swipe, drawn once and scrolled
 const boardStreak = (() => {
@@ -427,7 +436,7 @@ function placeBoards() {
   }
 }
 const smooth = (t) => t * t * (3 - 2 * t);
-// s: 0 -> Hamm in place, 1 -> Düsseldorf in place. Hamm swishes out to the right, Düsseldorf follows in from the left.
+// s: 0 -> Hamm in place, 1 -> Münster in place. Hamm swishes out to the right, Münster follows in from the left.
 let swapS = 0;
 function setSwap(s) {
   swapS = s;
@@ -569,24 +578,74 @@ const ui = {
   callouts: $('#callouts'), calloutEls: [...document.querySelectorAll('.callout')], lines: $('#calloutLines'),
   trip: $('#trip'), trackFill: $('#trackFill'), train: $('#train'), phonePct: $('#phonePct'), phoneLevel: $('#phoneLevel'), tripTime: $('#tripTime'),
   toast: $('#toast'), pay: $('#pay'), payBtns: [...document.querySelectorAll('#pay button')],
+  bankPct: $('#bankPct'), tripCost: $('#tripCost'),
 };
-const COPY = [
-  { label: 'Tap your card', cap: 'Hamm Hbf. Your phone is at 12%. Choose how you pay, then tap on the orange pad.' },
-  { label: 'Take the power bank', cap: 'Approved. Slot 12 unlocks and your power bank slides out.' },
-  { label: 'Board the train', cap: 'USB-C and Lightning built in. Take it with you and return it at any AmpWay station.' },
-  { label: 'Return it', cap: 'Your phone charges on the ride, and you see the cost live. €1.50 per 30 min, never more than €9 a day.' },
-  { label: 'Replay the demo', cap: 'Slot it in and tap your card again: rental ended, €4.50 for 1 h 14 min. Station full? Use the return box on the side.' },
-];
 let step = 0, busy = false;
 function renderUI() {
   ui.steps.forEach((li, i) => { li.classList.toggle('done', i < step); li.classList.toggle('active', i === step - 1 && busy); });
-  ui.nextLabel.textContent = COPY[step].label;
-  ui.caption.textContent = COPY[step].cap;
+  ui.nextLabel.textContent = T().copy[step].label;
+  ui.caption.textContent = T().copy[step].cap;
   ui.next.disabled = busy;
   ui.next.classList.toggle('go', step === 0);
   ui.pay.hidden = step !== 0 || busy;
 }
-ui.payBtns.forEach((b) => b.addEventListener('click', () => { if (step === 0 && !busy) { setPay(b.dataset.pay); sfx.click(); } }));
+ui.payBtns.forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.pay === 'cash') { toast(T().cashToast, 4600); return; } // tested in Gate 3, not part of the launch
+  if (step === 0 && !busy) { setPay('bank'); sfx.click(); }
+}));
+
+/* ---------- language, panels ---------- */
+const fmtEur = (v) => (lang === 'de' ? `${v.toFixed(2).replace('.', ',')} €` : `€${v.toFixed(2)}`);
+const NET = [
+  { n: 'Münster Hbf', r: 18, f: 6, next: 27 },
+  { n: 'Hamm Hbf', r: 20, f: 4, next: 25, here: true },
+  { n: 'Soest', r: 15, f: 9, next: 12 },
+  { n: 'Lippstadt', r: 12, f: 12, next: 26 },
+  { n: 'Paderborn Hbf', r: 19, f: 5 },
+];
+function renderPanels() {
+  const t = T(), p = t.prices, n = t.net;
+  $('#pricesTitle').textContent = p.title; $('#pricesSub').textContent = p.sub;
+  $('#priceRows').innerHTML = p.rows.map(([k, v, d], i) => `<div class="price-row${i === 1 ? ' key' : ''}"><div><b>${k}</b><span>${d}</span></div><strong>${v}</strong></div>`).join('');
+  $('#trustList').innerHTML = p.trust.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>${x}</li>`).join('');
+  $('#pricesPay').textContent = p.pay; $('#pricesFoot').textContent = p.foot;
+  $('#netTitle').textContent = n.title; $('#netSub').textContent = n.sub; $('#netFoot').textContent = `${n.legend} ${n.next}.`;
+  $('#netMap').innerHTML = `<ol class="line">${NET.map((s) => `<li class="${s.here ? 'here' : ''}">
+    <span class="dot" aria-hidden="true"></span>
+    <div class="st"><b>${s.n}</b><span class="mono">${n.open}</span>
+      <span class="chips"><i class="ok">${s.r} ${n.ready}</i><i>${s.f} ${n.free}</i></span></div>
+    ${s.next ? `<span class="hop mono">≈ ${s.next} min</span>` : ''}</li>`).join('')}</ol>`;
+}
+function applyLang(lg) {
+  lang = lg; document.documentElement.lang = lg;
+  try { localStorage.setItem('ampway-lang', lg); } catch (e) { /* storage unavailable */ }
+  const t = T();
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    const v = el.dataset.t.split('.').reduce((o, k) => o && o[k], t);
+    if (typeof v === 'string') { if (el.dataset.t === 'h1') el.innerHTML = v; else el.textContent = v; }
+  });
+  ui.calloutEls.forEach((el, i) => { el.querySelector('b').textContent = t.callouts[i][0]; el.querySelector('span').textContent = t.callouts[i][1]; });
+  document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lg)));
+  renderPanels(); renderUI(); measureCallouts();
+  if (booted) { prewarmScreens(lg); setScreen(screenState); }
+}
+let booted = false;
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.lang !== lang) { applyLang(b.dataset.lang); sfx.click(); } }));
+let openSheet = null;
+function showSheet(id) {
+  const el = $(id); if (!el) return;
+  if (openSheet) hideSheet();
+  el.hidden = false; requestAnimationFrame(() => el.classList.add('open')); openSheet = el;
+  el.querySelector('.sheet-x').focus({ preventScroll: true });
+}
+function hideSheet() {
+  const el = openSheet; if (!el) return; openSheet = null;
+  el.classList.remove('open'); setTimeout(() => { if (!el.classList.contains('open')) el.hidden = true; }, 320);
+}
+$('#pricesBtn').addEventListener('click', () => showSheet('#sheetPrices'));
+$('#stationsBtn').addEventListener('click', () => showSheet('#sheetStations'));
+document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', hideSheet));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheet) { e.stopImmediatePropagation(); hideSheet(); } }, true);
 function toast(msg, ms = 3200) {
   ui.toast.textContent = msg; ui.toast.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => ui.toast.classList.remove('show'), ms);
@@ -625,8 +684,8 @@ const base = { pos: S.home.clone(), ry: 0, rx: 0 };
 const HOVER_DESK = new THREE.Vector3(-42, 116, 42), HOVER_MOB = new THREE.Vector3(-6, 120, 52);
 let HOVER_POS = HOVER_DESK;
 const SIDE_POS = new THREE.Vector3(-64, 122, 26);
-const TRIP_MIN = 74;
-const fmtCost = (m) => `€${Math.min(9, 1.5 * Math.max(1, Math.ceil(m / 30))).toFixed(2)}`;
+const TRIP_MIN = 27, PHONE_TO = 57, BANK_USED = 46; // RB 89 Hamm -> Münster, 20 W fast charging
+const costFor = (pct) => Math.min(9, 1 + 0.04 * pct); // €1 start + €0.04 per 1% in the first 3 hours
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`);
 
 async function stepTap() {
@@ -643,7 +702,7 @@ async function stepTap() {
   sfx.approve();
   for (let i = 0; i < 3; i++) { const r = ripples[i]; setTimeout(() => { if (alive(my)) tween(1100, (k) => { r.scale.setScalar(1 + k * 1.9); r.material.opacity = (1 - k) * 0.85; }, ease.out); }, i * 170); }
   tween(300, (k) => { padMat.emissiveIntensity = 0.35 + k * 0.9; }).then(() => tween(700, (k) => { padMat.emissiveIntensity = 1.25 - k * 0.9; }));
-  setScreen(payMethod === 'cash' ? 'unlocked_cash' : 'unlocked');
+  setScreen('unlocked');
   await wait(450); if (!alive(my)) return;
   // card leaves
   const c0 = card.position.clone();
@@ -687,18 +746,20 @@ async function stepTravel() {
   ui.trip.classList.add('show'); ui.trip.setAttribute('aria-hidden', 'false');
   setScreen('idle');
   const trackW = ui.trackFill.parentElement.clientWidth;
-  let flipped = false, whooshed = false, lastPct = -1, lastMin = -1;
+  let flipped = false, whooshed = false, lastPct = -1, lastMin = -1, lastUsed = -1;
   await tween(6200, (k, raw) => {
     ui.trackFill.style.transform = `scaleX(${raw.toFixed(4)})`;
     ui.train.style.transform = `translate3d(${(6 + raw * (trackW - 12)).toFixed(1)}px, -50%, 0) translateX(-50%)`;
-    const pct = Math.round(lerp(12, 84, raw));
+    const pct = Math.round(lerp(12, PHONE_TO, raw));
     if (pct !== lastPct) {
       lastPct = pct; ui.phonePct.textContent = `${pct}%`;
       ui.phoneLevel.style.transform = `scaleY(${pct / 100})`; ui.phoneLevel.classList.toggle('full', pct > 50);
     }
-    const m = Math.round(lerp(0, TRIP_MIN, raw)); if (m !== lastMin) { lastMin = m; ui.tripTime.textContent = `${fmtMin(m)} · ${fmtCost(m)}`; }
-    hero.userData.leds.forEach((d, i) => { d.material = raw > (i + 1) / 5 ? ledOn : ledOff; });
-    // Hamm -> Düsseldorf swipe in the middle of the ride
+    const m = Math.round(lerp(0, TRIP_MIN, raw)); if (m !== lastMin) { lastMin = m; ui.tripTime.textContent = fmtMin(m); }
+    const used = Math.round(lerp(0, BANK_USED, raw));
+    if (used !== lastUsed) { lastUsed = used; ui.bankPct.textContent = `${used}%`; ui.tripCost.textContent = fmtEur(costFor(used)); }
+    hero.userData.leds.forEach((d, i) => { d.material = i < Math.ceil((100 - used) / 25) ? ledOn : ledOff; });
+    // Hamm -> Münster swipe in the middle of the ride
     const sw = clamp((raw - 0.3) / 0.36, 0, 1);
     if (!whooshed && sw > 0) { whooshed = true; sfx.whoosh(); }
     setSwap(ease.inOut(sw));
@@ -717,11 +778,11 @@ async function stepReturn() {
   moveCamera('dock', 1800);
   // hand the spin over to a tween that keeps turning forward and settles exactly face-front
   const total0 = base.ry + anim.spin; anim.spin = 0; anim.spinOn = 0; anim.wTarget = 0;
-  const TWO_PI = Math.PI * 2, T = 1.6, v = 0.9;
-  const target = TWO_PI * Math.ceil((total0 + v * T / 3) / TWO_PI), d = target - total0, m0 = v * T / d;
+  const TWO_PI = Math.PI * 2, DUR = 1.6, v = 0.9;
+  const target = TWO_PI * Math.ceil((total0 + v * DUR / 3) / TWO_PI), d = target - total0, m0 = v * DUR / d;
   const p0 = base.pos.clone(), s0 = hero.scale.x, rx0 = base.rx;
   const front = new THREE.Vector3(S.home.x, S.home.y, 22);
-  await tween(T * 1000, (k, raw) => {
+  await tween(DUR * 1000, (k, raw) => {
     base.pos.lerpVectors(p0, front, k); hero.scale.setScalar(lerp(s0, 1, k)); base.rx = lerp(rx0, 0, k);
     const h10 = raw * raw * raw - 2 * raw * raw + raw, h01 = -2 * raw * raw * raw + 3 * raw * raw;
     base.ry = total0 + d * (h10 * m0 + h01);
@@ -744,8 +805,8 @@ async function stepReturn() {
   tween(900, (k) => { card.position.lerpVectors(c1, new THREE.Vector3(-30, 96, 80), k); card.rotation.y = lerp(0, 0.8, k); }, ease.inOut).then((ok) => { if (ok) card.visible = false; });
   // green wave across every slot light
   slots.forEach((s, i) => { if (i === EMPTY) return; setTimeout(() => { if (!alive(my)) return; s.led.scale.setScalar(1.9); tween(500, (k) => s.led.scale.setScalar(1.9 - k * 0.9), ease.out); }, (i % 4) * 60 + Math.floor(i / 4) * 60); });
-  setScreen(payMethod === 'cash' ? 'returned_cash' : 'returned'); sfx.done();
-  toast(`Rental ended · ${fmtMin(TRIP_MIN)} · ${fmtCost(TRIP_MIN)} · ${payMethod === 'cash' ? '€15.50 left on your AmpWay card' : '€20 hold released'}`, 4200);
+  setScreen('returned'); sfx.done();
+  toast(T().toastEnd(fmtMin(TRIP_MIN), BANK_USED, fmtEur(costFor(BANK_USED))), 4600);
   await wait(900); if (!alive(my)) return;
   await moveCamera('overview', 2200);
   controls.autoRotate = true;
@@ -765,7 +826,7 @@ async function resetDemo(animate) {
   busy = false; step = 0; calloutsOn = false; anim.blink = false;
   anim.w = anim.wTarget = 0; anim.spin = 0; anim.spinOn = 0;
   ui.callouts.classList.remove('show'); ui.trip.classList.remove('show'); ui.toast.classList.remove('show');
-  ui.trackFill.style.transform = 'scaleX(0)'; ui.train.style.transform = ''; ui.phonePct.textContent = '12%'; ui.phoneLevel.style.transform = 'scaleY(0.12)'; ui.phoneLevel.classList.remove('full'); ui.tripTime.textContent = '0 min';
+  ui.trackFill.style.transform = 'scaleX(0)'; ui.train.style.transform = ''; ui.phonePct.textContent = '12%'; ui.phoneLevel.style.transform = 'scaleY(0.12)'; ui.phoneLevel.classList.remove('full'); ui.tripTime.textContent = '0 min'; ui.bankPct.textContent = '0%'; ui.tripCost.textContent = fmtEur(1);
   ui.hero.classList.remove('dim');
   card.visible = false; ripples.forEach((r) => (r.material.opacity = 0)); padMat.emissiveIntensity = 0.35;
   base.pos.copy(S.home); base.ry = 0; base.rx = 0; hero.scale.setScalar(1); hero.userData.leds.forEach((d) => (d.material = ledOn));
@@ -781,7 +842,7 @@ async function resetDemo(animate) {
 ui.next.addEventListener('click', next);
 ui.reset.addEventListener('click', () => resetDemo(true));
 addEventListener('keydown', (e) => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || openSheet) return;
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next(); }
   if (e.key === 'r' || e.key === 'R') resetDemo(true);
 });
@@ -850,6 +911,7 @@ async function boot() {
   } catch (e) { /* fall back to system fonts */ }
   PREWARM.forEach(([st, nm]) => screenTexFor(st, nm)); plateTexFor(DUS);
   textures.forEach(paint);
+  booted = true; measureCallouts();
   bar.style.width = '60%';
   await new Promise((r) => setTimeout(r, 0));
   drawBoards();
@@ -886,4 +948,5 @@ async function boot() {
   perf.on = true;
 }
 document.body.classList.add('intro');
+{ let saved = null; try { saved = localStorage.getItem('ampway-lang'); } catch (e) { /* storage unavailable */ } applyLang(saved === 'de' ? 'de' : 'en'); }
 boot();

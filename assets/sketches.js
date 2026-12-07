@@ -150,3 +150,51 @@ export function drawDus(canvas) {
   tree(rc, 110, base, 0.9, 450); lamp(rc, 820, base, 460); lamp(rc, 1580, base, 470);
   ground(rc, w, base, 480);
 }
+
+/* ------------------------------------------------------- Münster Hbf
+   Modern glass entrance hall (opened 2017) with a flat roof slab, and the
+   bike racks Münster is known for. Simplified illustration. */
+function bike(rc, x, base, seed) {
+  const y = base - 30;
+  rc.circle(x, y, 56, pencil(seed, { strokeWidth: 1.6 }));
+  rc.circle(x + 82, y, 56, pencil(seed + 1, { strokeWidth: 1.6 }));
+  rc.linearPath([[x, y], [x + 34, y - 40], [x + 82, y], [x + 40, y], [x + 34, y - 40], [x + 62, y - 40], [x + 82, y]], pencil(seed + 2, { strokeWidth: 1.7 }));
+  rc.line(x + 30, y - 52, x + 42, y - 52, pencil(seed + 3, { strokeWidth: 2.2 }));
+  rc.line(x + 62, y - 40, x + 66, y - 58, pencil(seed + 4, { strokeWidth: 1.6 }));
+  rc.line(x + 58, y - 60, x + 74, y - 56, pencil(seed + 5, { strokeWidth: 2 }));
+}
+export function drawMuenster(canvas) {
+  const g = canvas.getContext('2d'); const w = 2400, h = 1000;
+  g.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const rc = rough.canvas(canvas);
+  const base = h - 70;
+  clouds(rc, w, 11);
+
+  // side block with the station clock
+  rc.rectangle(1880, 300, 230, base - 300, pencil(500, { strokeWidth: 2.6, ...PAPER }));
+  rc.line(1868, 300, 2122, 300, pencil(501, { strokeWidth: 3 }));
+  clockFace(rc, g, 1995, 400, 54, 502);
+  for (let i = 0; i < 4; i++) rc.rectangle(1915, 500 + i * 95, 160, 58, hatch(505 + i, 16, { hachureAngle: 75, fill: 'rgba(59,57,52,0.22)' }));
+
+  // the glass hall
+  rc.rectangle(520, 470, 1360, base - 470, pencil(520, { strokeWidth: 2.5, ...PAPER }));
+  rc.rectangle(560, 520, 1280, 290, hatch(521, 22, { hachureAngle: 62, fill: 'rgba(59,57,52,0.13)', strokeWidth: 1.4 }));
+  for (let x = 560 + 64; x < 1840; x += 64) rc.line(x, 520, x, 810, pencil(530 + (x % 37), { stroke: SOFT, strokeWidth: 1.2 }));
+  [615, 712].forEach((y, i) => rc.line(560, y, 1840, y, pencil(560 + i, { stroke: SOFT, strokeWidth: 1.2 })));
+  // flat roof slab, overhanging
+  rc.rectangle(430, 418, 1530, 52, hatch(570, 9, { strokeWidth: 2.6 }));
+  // name board
+  rc.rectangle(990, 486, 420, 78, pencil(575, { fill: 'rgba(255,255,255,0.85)', fillStyle: 'solid', strokeWidth: 2.4 }));
+  sign(g, 'MÜNSTER HBF', 1200, 527, 46, 576);
+  // entrance canopy and doors
+  rc.rectangle(1010, 812, 380, 20, hatch(580, 8));
+  for (let i = 0; i < 4; i++) rc.rectangle(1040 + i * 84, 846, 64, base - 846, pencil(582 + i, { strokeWidth: 1.7 }));
+
+  // bike racks
+  [150, 255, 360].forEach((x, i) => bike(rc, x, base, 600 + i * 7));
+  rc.line(130, base - 8, 470, base - 8, pencil(640, { stroke: SOFT, strokeWidth: 1.4 }));
+
+  tree(rc, 2280, base, 0.9, 650); lamp(rc, 480, base, 660); lamp(rc, 1940, base - 0, 670);
+  ground(rc, w, base, 680);
+}

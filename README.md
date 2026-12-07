@@ -1,4 +1,4 @@
-# AmpWay · Prototype v1
+# AmpWay · Prototype v2
 
 **Never arrive on 1%.** AmpWay puts power bank stations at the train station: tap your bank card, take a sodium-ion power bank with its cables built in, charge on the train, and return it at any AmpWay station.
 
@@ -8,7 +8,8 @@ This is an interactive 3D concept prototype made for the *Entrepreneurship & Inn
 
 ## What you can do
 - Rotate and zoom the station (drag, pinch, scroll)
-- Run the four-step demo: tap card → take the power bank → travel from Hamm Hbf to Düsseldorf Hbf → return
+- Run the four-step demo: tap card → take the power bank → ride the RB 89 from Hamm Hbf to Münster Hbf → return
+- Open **Prices** (pay for the energy you use) and **Stations** (the RB 89 launch line), switch **EN / DE**
 - Keyboard: → or Space for the next step, R to restart
 
 ## Tech
