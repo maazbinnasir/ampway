@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { drawHamm, drawMuenster } from './sketches.js?v=20261208c';
-import { STR } from './i18n.js?v=20261208c';
+import { drawHamm, drawMuenster } from './sketches.js?v=20261208d';
+import { STR } from './i18n.js?v=20261208d';
+import { buildTrain, buildRail, TRAIN_LEN } from './train.js?v=20261208d';
 let lang = 'en';
 const T = () => STR[lang];
 
@@ -548,6 +549,17 @@ const sfx = {
   release: () => { tone(420, 160, 'triangle', 0.08); },
   click: () => { tone(220, 70, 'square', 0.05); tone(1568, 120, 'sine', 0.1, 60); },
   done: () => { tone(1046, 110); tone(1318, 110, 'sine', 0.12, 110); tone(1568, 180, 'sine', 0.12, 220); },
+  chime: () => { tone(659, 520, 'sine', 0.1); tone(523, 760, 'sine', 0.1, 430); },
+  brake: () => {
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, o = actx.createOscillator(), gn = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(2900, t); o.frequency.exponentialRampToValueAtTime(1900, t + 1.3);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.022, t + 0.25); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + 1.45);
+    } catch (e) { /* audio unavailable */ }
+  },
   whoosh: () => {
     if (!soundOn) return;
     try {
@@ -688,6 +700,21 @@ const TRIP_MIN = 27, PHONE_TO = 57, BANK_USED = 46; // RB 89 Hamm -> Münster, 2
 const costFor = (pct) => Math.min(9, 1 + 0.04 * pct); // €1 start + €0.04 per 1% in the first 3 hours
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`);
 
+/* ---- the RB 89: a track appears behind the station, the train pulls in, leaves, and arrives in Münster */
+let train = null, rail = null;
+const TRACK = { c: new THREE.Vector3(), r: new THREE.Vector3(1, 0, 0) };
+// TK: model-railway scale behind the station; smaller on phones so the station name stays readable
+const TK = () => (isMobile() ? 0.46 : 0.6);
+let STOP = -190; const FAR = () => (TRAIN_LEN + 1500) * TK();
+function placeTrack() {
+  const s = shotVectors('travel'); const d = s.t.clone().sub(s.p).setY(0).normalize();
+  TRACK.r.set(-d.z, 0, d.x); TRACK.c.copy(s.t).setY(0).addScaledVector(d, isMobile() ? 240 : 290); STOP = isMobile() ? -95 : -190;
+  const ry = Math.atan2(-TRACK.r.z, TRACK.r.x);
+  rail.position.copy(TRACK.c); rail.rotation.y = ry; train.rotation.y = ry; rail.scale.setScalar(TK()); train.scale.setScalar(TK());
+}
+function trainAt(x) { train.position.copy(TRACK.c).addScaledVector(TRACK.r, x); }
+const accel = (t) => t * t * t;
+
 async function stepTap() {
   const my = epoch;
   ui.hero.classList.add('dim');
@@ -738,16 +765,24 @@ async function stepTake() {
 async function stepTravel() {
   const my = epoch;
   calloutsOn = false; ui.callouts.classList.remove('show');
+  placeTrack(); rail.visible = true; train.visible = true; trainAt(FAR());
   moveCamera('travel', 2000, ease.inOut, { trip: true });
+  tween(1000, (k) => rail.userData.setOpacity(k));
   const p0 = base.pos.clone(), s0 = hero.scale.x;
   // the power bank keeps floating and spinning while it glides aside
-  await tween(1700, (k) => { base.pos.lerpVectors(p0, SIDE_POS, k); hero.scale.setScalar(lerp(s0, 1.9, k)); }, ease.inOut);
+  tween(1700, (k) => { base.pos.lerpVectors(p0, SIDE_POS, k); hero.scale.setScalar(lerp(s0, 1.9, k)); }, ease.inOut);
+  // the RB 89 pulls in at Hamm
+  await wait(250); if (!alive(my)) return;
+  sfx.whoosh(); setTimeout(() => { if (alive(my)) sfx.brake(); }, 1500);
+  await tween(2700, (k) => trainAt(lerp(FAR(), STOP, k)), ease.out);
   if (!alive(my)) return;
+  sfx.chime();
   ui.trip.classList.add('show'); ui.trip.setAttribute('aria-hidden', 'false');
   setScreen('idle');
+  await wait(900); if (!alive(my)) return;
   const trackW = ui.trackFill.parentElement.clientWidth;
-  let flipped = false, whooshed = false, lastPct = -1, lastMin = -1, lastUsed = -1;
-  await tween(6200, (k, raw) => {
+  let flipped = false, whooshed = 0, braked = false, lastPct = -1, lastMin = -1, lastUsed = -1;
+  await tween(7600, (k, raw) => {
     ui.trackFill.style.transform = `scaleX(${raw.toFixed(4)})`;
     ui.train.style.transform = `translate3d(${(6 + raw * (trackW - 12)).toFixed(1)}px, -50%, 0) translateX(-50%)`;
     const pct = Math.round(lerp(12, PHONE_TO, raw));
@@ -759,12 +794,20 @@ async function stepTravel() {
     const used = Math.round(lerp(0, BANK_USED, raw));
     if (used !== lastUsed) { lastUsed = used; ui.bankPct.textContent = `${used}%`; ui.tripCost.textContent = fmtEur(costFor(used)); }
     hero.userData.leds.forEach((d, i) => { d.material = i < Math.ceil((100 - used) / 25) ? ledOn : ledOff; });
-    // Hamm -> Münster swipe in the middle of the ride
-    const sw = clamp((raw - 0.3) / 0.36, 0, 1);
-    if (!whooshed && sw > 0) { whooshed = true; sfx.whoosh(); }
+    // the train: leaves Hamm, the line rushes past, then it pulls into Münster
+    if (raw < 0.3) { trainAt(STOP - (FAR() + 400) * accel(raw / 0.3)); if (whooshed === 0 && raw > 0.05) { whooshed = 1; sfx.whoosh(); } }
+    else if (raw < 0.62) trainAt(FAR());
+    else {
+      trainAt(lerp(FAR(), STOP, ease.out(clamp((raw - 0.62) / 0.38, 0, 1))));
+      if (whooshed === 1) { whooshed = 2; sfx.whoosh(); }
+      if (!braked && raw > 0.8) { braked = true; sfx.brake(); }
+    }
+    // Hamm -> Münster swipe while the train is away
+    const sw = clamp((raw - 0.3) / 0.32, 0, 1);
     setSwap(ease.inOut(sw));
     if (!flipped && sw > 0.5) { flipped = true; flipPlate(); }
   }, (t) => t);
+  if (alive(my)) sfx.chime();
 }
 async function flipPlate() {
   await tween(320, (k) => { plate.rotation.x = k * Math.PI / 2; }, ease.inOut);
@@ -775,6 +818,11 @@ async function flipPlate() {
 async function stepReturn() {
   const my = epoch;
   ui.trip.classList.remove('show'); ui.trip.setAttribute('aria-hidden', 'true');
+  if (train && train.visible) {
+    sfx.whoosh();
+    tween(2600, (k) => trainAt(STOP - (FAR() + 400) * k), accel).then((ok) => { if (ok) train.visible = false; });
+    setTimeout(() => { if (alive(my)) tween(1100, (k) => rail.userData.setOpacity(1 - k)).then((ok) => { if (ok) rail.visible = false; }); }, 1500);
+  }
   moveCamera('dock', 1800);
   // hand the spin over to a tween that keeps turning forward and settles exactly face-front
   const total0 = base.ry + anim.spin; anim.spin = 0; anim.spinOn = 0; anim.wTarget = 0;
@@ -828,6 +876,7 @@ async function resetDemo(animate) {
   ui.callouts.classList.remove('show'); ui.trip.classList.remove('show'); ui.toast.classList.remove('show');
   ui.trackFill.style.transform = 'scaleX(0)'; ui.train.style.transform = ''; ui.phonePct.textContent = '12%'; ui.phoneLevel.style.transform = 'scaleY(0.12)'; ui.phoneLevel.classList.remove('full'); ui.tripTime.textContent = '0 min'; ui.bankPct.textContent = '0%'; ui.tripCost.textContent = fmtEur(1);
   ui.hero.classList.remove('dim');
+  if (train) { train.visible = false; rail.visible = false; rail.userData.setOpacity(0); }
   card.visible = false; ripples.forEach((r) => (r.material.opacity = 0)); padMat.emissiveIntensity = 0.35;
   base.pos.copy(S.home); base.ry = 0; base.rx = 0; hero.scale.setScalar(1); hero.userData.leds.forEach((d) => (d.material = ledOn));
   S.led.material.color.set(0x2f9e68); slots.forEach((s) => s.led.scale.setScalar(1));
@@ -910,6 +959,7 @@ async function boot() {
     ]);
   } catch (e) { /* fall back to system fonts */ }
   PREWARM.forEach(([st, nm]) => screenTexFor(st, nm)); plateTexFor(DUS);
+  train = buildTrain(); rail = buildRail(); scene.add(rail, train);
   textures.forEach(paint);
   booted = true; measureCallouts();
   bar.style.width = '60%';
@@ -923,10 +973,10 @@ async function boot() {
   station.position.y = -10;
   headerMat.color.set(0x000000);
   slots.forEach((s) => (s.led.visible = false));
-  boards.forEach((b) => (b.mesh.visible = true));
+  boards.forEach((b) => (b.mesh.visible = true)); train.visible = rail.visible = true;
   renderer.compile(bgScene, camera);
   renderer.compile(scene, camera);
-  boards.forEach((b) => (b.mesh.visible = false));
+  boards.forEach((b) => (b.mesh.visible = false)); train.visible = rail.visible = false;
   measureCallouts();
   requestAnimationFrame(frame);
   bar.style.width = '100%';
