@@ -10,6 +10,7 @@ export const STR = {
     steps: ['Tap card', 'Take it', 'Ride', 'Return'],
     payCard: 'Card or phone', payCardSub: 'Visa · Mastercard · Apple Pay · Google Pay',
     payCash: 'Cash card', payCashSub: 'Tested · not at launch',
+    takeToast: 'Take it with you. Charge on the train, return at any AmpWay station.',
     cashToast: 'We tested a cash card. Cash gives no deposit guarantee, so it is not part of the launch.',
     copy: [
       { label: 'Tap your card', cap: 'Hamm Hbf. Your phone is at 12%. You pay only for the energy you use. Tap on the orange pad.' },
@@ -30,7 +31,7 @@ export const STR = {
     // station screen
     sIdle: ['Tap to', 'charge'], sIdleSub: 'Take it with you. Return at any station.', sReady: '23 READY · FAST CHARGING 20 W',
     sApproved: 'Approved · €20 held until return', sSlot: 'Slot 12', sTake: 'Take it with you · 100% charged',
-    sTrip: ['Have a good', 'trip.'], sReturnAt: 'Return at: Münster · Hamm · Soest · Lippstadt · Paderborn', sAny: 'ANY AMPWAY STATION',
+    sTrip: ['Take it', 'with you.'], sReturnAt: 'Return at: Münster · Hamm · Soest · Lippstadt · Paderborn', sAny: 'ANY AMPWAY STATION',
     sArrive: ['Return', 'here'], sArriveSub: 'Slot it in, then tap your card.', sFree: '11 SLOTS FREE',
     sDone: 'Returned.', sDoneLine: '27 min · 46% used · €2.84', sDoneHold: '€20 hold released', sDoneRcpt: 'Receipt in your banking app.',
     // prices sheet
@@ -44,7 +45,7 @@ export const STR = {
         ['Not back after 5 days', '€39', 'You keep the power bank.'],
         ['Faulty power bank', 'Free', 'Return it within 5 minutes and pay nothing.'],
       ],
-      trust: ['CE-tested', 'Cleaned after every rental', '100% charged at pickup', 'Fast charging 20 W'],
+      trust: ['CE-tested', 'Cleaned after every rental', '100% charged at pickup', 'Fast charging 20 W', 'Fire extinguisher at every station'],
       pay: 'Pay by card or phone: Visa, Mastercard, Apple Pay, Google Pay. €20 is held on your card and released on return. Girocard follows as soon as it supports deposits.',
       foot: '*About +50% in 30 minutes: Apple’s figure for iPhone 8 or later with 20 W. Other phones vary.',
     },
@@ -64,6 +65,7 @@ export const STR = {
     steps: ['Karte', 'Nehmen', 'Fahren', 'Zurück'],
     payCard: 'Karte oder Handy', payCardSub: 'Visa · Mastercard · Apple Pay · Google Pay',
     payCash: 'Bargeldkarte', payCashSub: 'Getestet · nicht zum Start',
+    takeToast: 'Einfach mitnehmen. Im Zug laden, an jeder AmpWay-Station zurückgeben.',
     cashToast: 'Wir haben eine Bargeldkarte getestet. Bargeld bietet keine Kaution, deshalb gibt es sie zum Start nicht.',
     copy: [
       { label: 'Karte auflegen', cap: 'Hamm Hbf. Ihr Handy hat 12 %. Sie zahlen nur die Energie, die Sie nutzen. Karte auf das orange Feld.' },
@@ -83,7 +85,7 @@ export const STR = {
     fine: 'Prototyp v2 · Konzeptdesign · Entrepreneurship & Innovation, FH Südwestfalen',
     sIdle: ['Karte', 'auflegen'], sIdleSub: 'Mitnehmen. An jeder Station zurückgeben.', sReady: '23 BEREIT · SCHNELLLADEN 20 W',
     sApproved: 'Bestätigt · 20 € bis zur Rückgabe reserviert', sSlot: 'Fach 12', sTake: 'Mitnehmen · 100 % geladen',
-    sTrip: ['Gute', 'Fahrt.'], sReturnAt: 'Rückgabe: Münster · Hamm · Soest · Lippstadt · Paderborn', sAny: 'JEDE AMPWAY-STATION',
+    sTrip: ['Einfach', 'mitnehmen.'], sReturnAt: 'Rückgabe: Münster · Hamm · Soest · Lippstadt · Paderborn', sAny: 'JEDE AMPWAY-STATION',
     sArrive: ['Hier', 'zurückgeben'], sArriveSub: 'Einstecken, dann Karte auflegen.', sFree: '11 FÄCHER FREI',
     sDone: 'Zurückgegeben.', sDoneLine: '27 Min. · 46 % genutzt · 2,84 €', sDoneHold: '20 € Reservierung freigegeben', sDoneRcpt: 'Beleg in Ihrer Banking-App.',
     prices: {
@@ -96,7 +98,7 @@ export const STR = {
         ['Nach 5 Tagen nicht zurück', '39 €', 'Die Powerbank gehört Ihnen.'],
         ['Defekte Powerbank', 'Gratis', 'Innerhalb von 5 Minuten zurückgeben, nichts zahlen.'],
       ],
-      trust: ['CE-geprüft', 'Nach jeder Ausleihe gereinigt', '100 % geladen bei Abholung', 'Schnellladen 20 W'],
+      trust: ['CE-geprüft', 'Nach jeder Ausleihe gereinigt', '100 % geladen bei Abholung', 'Schnellladen 20 W', 'Feuerlöscher an jeder Station'],
       pay: 'Zahlen mit Karte oder Handy: Visa, Mastercard, Apple Pay, Google Pay. 20 € werden reserviert und bei Rückgabe freigegeben. Girocard folgt, sobald sie Reservierungen unterstützt.',
       foot: '*Etwa +50 % in 30 Minuten: Apple-Angabe für iPhone 8 oder neuer mit 20 W. Andere Handys variieren.',
     },

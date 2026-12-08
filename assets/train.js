@@ -75,7 +75,7 @@ export function buildTrain() {
     glass: new THREE.MeshPhysicalMaterial({ color: 0x15171a, roughness: 0.08, metalness: 0.3, clearcoat: 1, envMapIntensity: 1.6 }),
     skirt: new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.55, metalness: 0.3 }),
     under: new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.8, metalness: 0.2 }),
-    signal: new THREE.MeshStandardMaterial({ color: 0xff4d1a, emissive: 0xff4d1a, emissiveIntensity: 0.55, roughness: 0.4 }),
+    signal: new THREE.MeshStandardMaterial({ color: 0xf6c400, emissive: 0xf6c400, emissiveIntensity: 0.25, roughness: 0.35 }), // white-and-yellow, as on the RB 89 units
     door: new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.4, metalness: 0.2 }),
     roof: new THREE.MeshStandardMaterial({ color: 0xbdbab3, roughness: 0.5, metalness: 0.4 }),
     head: new THREE.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false }),
@@ -128,7 +128,7 @@ export function buildTrain() {
     d.lookAt(d.position.x - 0.92, d.position.y + 0.39, 0); d.position.x -= 2.2;
     d.visible = !flip;
     // orange line wraps the nose
-    add(new THREE.BoxGeometry(NOSE - 8, 2.2, WD + 0.4), M.signal, NOSE / 2 + 4, H0 + 22, 0, g);
+    add(new THREE.BoxGeometry(NOSE - 8, 7, WD + 0.4), M.signal, NOSE / 2 + 4, H0 + 22, 0, g);
     train.add(g); return g;
   }
 
@@ -138,7 +138,7 @@ export function buildTrain() {
     add(new RoundedBoxGeometry(CAR_L - 4, 14, WD + 1, 2, 5), M.skirt, 0, H0 + 6, 0, g);
     // window band, with doors cut through it
     add(new RoundedBoxGeometry(CAR_L - 30, 40, WD + 1.4, 3, 4), M.glass, 0, H0 + 92, 0, g);
-    add(new THREE.BoxGeometry(CAR_L - 2, 2.2, WD + 0.6), M.signal, 0, H0 + 22, 0, g);
+    add(new THREE.BoxGeometry(CAR_L - 2, 7, WD + 0.6), M.signal, 0, H0 + 22, 0, g);
     [-CAR_L * 0.27, CAR_L * 0.27].forEach((dx) => {
       const door = new THREE.Group(); door.position.set(dx, 0, 0); g.add(door);
       [1, -1].forEach((s) => {
@@ -146,7 +146,7 @@ export function buildTrain() {
         add(new RoundedBoxGeometry(17, 56, 2.6, 2, 1), M.glass, -11.5, H0 + 80, s * (WD / 2 + 0.6), door);
         add(new RoundedBoxGeometry(17, 56, 2.6, 2, 1), M.glass, 11.5, H0 + 80, s * (WD / 2 + 0.6), door);
         add(new THREE.BoxGeometry(0.8, 100, 2.8), M.skirt, 0, H0 + 66, s * (WD / 2 + 0.6), door);
-        add(new THREE.BoxGeometry(46, 3, 2.8), M.signal, 0, H0 + 120, s * (WD / 2 + 0.6), door);
+        add(new RoundedBoxGeometry(46, 104, 1.6, 2, 0.7), M.signal, 0, H0 + 66, s * (WD / 2 + 0.1), door).scale.set(1.08, 1.04, 1);
       });
     });
     // side destination display

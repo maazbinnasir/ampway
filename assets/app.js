@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { drawHamm, drawMuenster } from './sketches.js?v=20261208d';
-import { STR } from './i18n.js?v=20261208d';
-import { buildTrain, buildRail, TRAIN_LEN } from './train.js?v=20261208d';
+import { drawHamm, drawMuenster } from './sketches.js?v=20261208e';
+import { STR } from './i18n.js?v=20261208e';
+import { buildTrain, buildRail, TRAIN_LEN } from './train.js?v=20261208e';
 let lang = 'en';
 const T = () => STR[lang];
 
@@ -286,6 +286,33 @@ const boxTex = canvasTexture(360, 1180, (g, w, h) => {
 });
 const boxFace = add(new THREE.Mesh(new THREE.PlaneGeometry(8, 28.4), new THREE.MeshBasicMaterial({ map: boxTex, toneMapped: false })), returnBox, { cast: false });
 boxFace.position.z = 10.05;
+
+// fire extinguisher on the left side wall (v2, safety from testing), with its sign above
+const extinguisher = new THREE.Group(); extinguisher.position.set(-W / 2 - 4.4, 0, -15); station.add(extinguisher);
+{
+  const red = new THREE.MeshPhysicalMaterial({ color: 0xc8161d, roughness: 0.28, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const blk = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5, metalness: 0.4 });
+  const cyl = add(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 19, 28), red), extinguisher); cyl.position.y = 40;
+  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(3.4, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), red), extinguisher); dome.position.y = 49.5;
+  const valve = add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 3.2, 16), blk), extinguisher); valve.position.y = 53.6;
+  const lever = add(new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.7, 1.4), blk), extinguisher); lever.position.set(-1.6, 55.6, 0); lever.rotation.z = 0.18;
+  const hose = add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.8, 53.5, 0), new THREE.Vector3(-3.6, 52, 1.6), new THREE.Vector3(-4.2, 42, 2.2), new THREE.Vector3(-3.6, 34, 1.6)]), 24, 0.45, 8), blk), extinguisher);
+  const band = add(new THREE.Mesh(new THREE.CylinderGeometry(3.46, 3.46, 4.2, 28), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 })), extinguisher); band.position.y = 41;
+  const strap = add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.4, 7.6), blk), extinguisher); strap.position.set(2.6, 46, 0);
+  const signTex = canvasTexture(300, 300, (g, w) => {
+    g.fillStyle = '#c8161d'; roundRect(g, 0, 0, w, w, w * 0.08); g.fill();
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = w * 0.03; g.lineCap = 'round';
+    roundRect(g, w * 0.3, w * 0.36, w * 0.2, w * 0.48, w * 0.08); g.fill();
+    g.fillRect(w * 0.36, w * 0.27, w * 0.08, w * 0.1);
+    g.beginPath(); g.moveTo(w * 0.44, w * 0.3); g.lineTo(w * 0.6, w * 0.26); g.stroke();
+    g.beginPath(); g.moveTo(w * 0.36, w * 0.3); g.quadraticCurveTo(w * 0.2, w * 0.36, w * 0.24, w * 0.6); g.stroke();
+    // flame
+    g.beginPath(); g.moveTo(w * 0.7, w * 0.84); g.quadraticCurveTo(w * 0.56, w * 0.74, w * 0.64, w * 0.56); g.quadraticCurveTo(w * 0.68, w * 0.66, w * 0.72, w * 0.62);
+    g.quadraticCurveTo(w * 0.7, w * 0.48, w * 0.78, w * 0.4); g.quadraticCurveTo(w * 0.8, w * 0.56, w * 0.86, w * 0.62); g.quadraticCurveTo(w * 0.9, w * 0.78, w * 0.7, w * 0.84); g.fill();
+  });
+  const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false })), station, { cast: false });
+  sign.position.set(-W / 2 - 0.15, 66, -15); sign.rotation.y = -Math.PI / 2;
+}
 
 /* ---------- power bank factory ---------- */
 const bankFaceTex = canvasTexture(650, 250, (g, w, h) => {
@@ -760,6 +787,7 @@ async function stepTake() {
   if (!alive(my)) return;
   setScreen('trip');
   measureCallouts(); calloutsOn = true; ui.callouts.classList.add('show');
+  toast(T().takeToast, 4200);
 }
 
 async function stepTravel() {
